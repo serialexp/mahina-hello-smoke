@@ -3,5 +3,5 @@ return {
     greet = function(name)
         return "hello from serialexp/hello-smoke, " .. tostring(name or "world")
     end,
-    version = "0.1.0",
+    version = "0.1.1",
 }

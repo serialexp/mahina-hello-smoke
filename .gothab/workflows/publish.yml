@@ -22,7 +22,7 @@ jobs:
     #   - name: Install mahina
     #     run: curl -fsSL https://gothab.io/api/v1/repos/serialexp/lune/raw/master/install.sh | MAHINA_VERSION=v0.3.0 sh
     #   - name: Publish
-    #     run: "$HOME/.local/bin/mahina" publish
+    #     run: '"$HOME/.local/bin/mahina" publish'
     #
     # Option B (before a release with `publish` is cut): build mahina from an
     # exact pinned 40-char commit SHA of serialexp/lune on a builder runner.
@@ -62,7 +62,7 @@ jobs:
           install -Dm755 "$RUNNER_TEMP/lune/zig-out/bin/mahina" "$RUNNER_TEMP/bin/mahina"
 
       - name: Check package
-        run: "$RUNNER_TEMP/bin/mahina" publish --check
+        run: '"$RUNNER_TEMP/bin/mahina" publish --check'
 
       - name: Publish to Gothab Mahina registry
-        run: "$RUNNER_TEMP/bin/mahina" publish
+        run: '"$RUNNER_TEMP/bin/mahina" publish'

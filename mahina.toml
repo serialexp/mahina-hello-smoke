@@ -2,7 +2,7 @@ version = 1
 
 [package]
 name = "serialexp/hello-smoke"
-version = "0.1.0"
+version = "0.1.1"
 mahina = "0.2"
 license = "MIT"
 description = "Throwaway smoke-test package to verify mahina publish, add, install, and require."
