@@ -1,0 +1,7 @@
+-- Throwaway smoke-test package for serialexp/hello-smoke.
+return {
+    greet = function(name)
+        return "hello from serialexp/hello-smoke, " .. tostring(name or "world")
+    end,
+    version = "0.1.0",
+}

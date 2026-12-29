@@ -1,0 +1,68 @@
+name: Publish
+
+# Publishes serialexp/hello-smoke to https://gothab.io via trusted publishing.
+# IMPORTANT: When committed to the smoke repository (e.g. serialexp/mahina-hello-smoke),
+# this file MUST live at the repository root: `.gothab/workflows/publish.yml`
+# (gothab only mints trusted-publishing grants for `.gothab/workflows/*`).
+#
+# Requires a trusted publisher registered in the `serialexp` namespace for:
+#   ecosystem=mahina, package=hello-smoke,
+#   workflow=.gothab/workflows/publish.yml, ref=refs/tags/v*, version_from_ref=v.
+
+on:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  publish:
+    # Option A (once a lune release includes `mahina publish`, e.g. v0.3.0):
+    # switch runs-on to `ubuntu-latest` and replace the Zig/source-build steps
+    # below with:
+    #   - name: Install mahina
+    #     run: curl -fsSL https://gothab.io/api/v1/repos/serialexp/lune/raw/master/install.sh | MAHINA_VERSION=v0.3.0 sh
+    #   - name: Publish
+    #     run: "$HOME/.local/bin/mahina" publish
+    #
+    # Option B (before a release with `publish` is cut): build mahina from an
+    # exact pinned 40-char commit SHA of serialexp/lune on a builder runner.
+    # NEVER point this at a moving branch name like `master` in a job that holds
+    # a publish grant.
+    runs-on: 2xheavy
+    publishes:
+      - registry: mahina
+        namespace: serialexp
+        package: hello-smoke
+    env:
+      ZIG_VERSION: 0.17.0
+      ZIG_SHA256: 1cbe9df9f27e6b78d14ccbca43b6703a404ef79ef1c463de901d7f088d4e2026
+      # Fill in the exact 40-char lowercase commit SHA of serialexp/lune after
+      # Phase 5 lands on master. The job fails closed if left unfilled or non-SHA.
+      LUNE_SHA: 6e8e1caa35206d42152e42091a5d6d06b5f7179c
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build mahina from pinned serialexp/lune commit
+        run: |
+          set -eu
+          case "$LUNE_SHA" in
+            [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]) ;;
+            *)
+              echo "::error::LUNE_SHA must be pinned to a full 40-char lowercase commit SHA (got: $LUNE_SHA)" >&2
+              exit 1
+              ;;
+          esac
+          mkdir -p "$RUNNER_TEMP/lune"
+          git -C "$RUNNER_TEMP/lune" init -q
+          git -C "$RUNNER_TEMP/lune" fetch --depth 1 https://gothab.io/serialexp/lune.git "$LUNE_SHA"
+          git -C "$RUNNER_TEMP/lune" checkout -q FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/lune" rev-parse HEAD)" = "$LUNE_SHA"
+          bash "$RUNNER_TEMP/lune/tools/install-zig.sh"
+          (cd "$RUNNER_TEMP/lune" && "$RUNNER_TEMP/zig/zig" build -Doptimize=ReleaseFast)
+          install -Dm755 "$RUNNER_TEMP/lune/zig-out/bin/mahina" "$RUNNER_TEMP/bin/mahina"
+
+      - name: Check package
+        run: "$RUNNER_TEMP/bin/mahina" publish --check
+
+      - name: Publish to Gothab Mahina registry
+        run: "$RUNNER_TEMP/bin/mahina" publish
